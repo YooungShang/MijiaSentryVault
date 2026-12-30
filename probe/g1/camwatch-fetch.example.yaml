@@ -1,0 +1,25 @@
+# G2/G3 probe: auto-download events with a local notifier (no Telegram upload).
+# Copy to probe/g1/camwatch-fetch.yaml (gitignored) and replace YOUR_DEVICE_DID.
+poll_interval: 10s
+log_only: false
+mtp_protocol: true
+devices:
+  - did: "YOUR_DEVICE_DID"
+    model: xiaomi.camera.093ac1
+    region: cn
+xiaomi:
+  sid: xiaomiio
+  session_file: ./probe/g1/data/session.json
+clip:
+  duration_sec: 20
+  lead_sec: 10
+  full_event: true
+  max_duration_sec: 180
+  out_dir: ./probe/g1/data/clips
+  keep_clips: true
+  # Local ffmpeg path used during the probe; adjust to your installation.
+  ffmpeg: ./.tools/ffbin/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe
+telegram:
+  bot_enabled: false
+store:
+  sqlite: ./probe/g1/data/fetch.db

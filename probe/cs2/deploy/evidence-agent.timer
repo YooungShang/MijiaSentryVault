@@ -1,0 +1,39 @@
+# evidence-agent.timer - systemd TEMPLATE (NOT deployed / NOT tested on Linux).
+# STATUS: UNVERIFIED SCAFFOLDING. LINUX IS NOT SUPPORTED FOR PRODUCTION YET
+# (Linux binaries not built; ffmpeg/ffprobe path gap; permissions/locks/logging/alerting
+# untested). See README.md section 9 before enabling this on any host.
+#
+# What it does: starts evidence-agent.service (one-shot poll + evidence run) once a
+# day at a low-traffic hour. It is a SCHEDULE trigger only.
+#
+# What it does NOT do:
+#   * It does not receive push notifications from the Mi Home cloud. An event that
+#     happens at 10:00 is only noticed by the next tick, so capture can be delayed
+#     by up to ~24h + RandomizedDelaySec. SD-card retention for this camera is not
+#     measured; if clips can be overwritten in <24h, shorten the interval (e.g.
+#     OnCalendar=hourly or every 6h) or get a push/event source. Real event
+#     frequency is roughly 1-2 per 1-2 months, so daily cloud polling is cheap.
+#     Per the implementation's current contract, events > 0 performs one P2P index
+#     session and re-verifies existing evidence; events == 0 writes a report with
+#     events_total=0 and does NOT dial sdprobe (verify this against the final Linux
+#     build - not tested here). The Windows wrapper additionally maps empty windows
+#     to last-no-events.json, which this direct systemd path does not produce.
+#   * It does not replay missed one-time events beyond -hours (default 72h in the
+#     template env). Persistent=true only catches up a missed timer RUN after boot;
+#     the export window is what decides which old events are still visible.
+[Unit]
+Description=Daily Mi Home eventlist poll + CS2 evidence run (one-shot, template)
+Documentation=file:///opt/mijia-evidence/README.md
+# Adjust if you have a less frequent cadence in mind. Daily = low load + adequate
+# overlap for the default 72h export window.
+[Timer]
+OnCalendar=*-*-* 03:20:00
+RandomizedDelaySec=30m
+AccuracySec=1m
+# Catch up one missed run after downtime/boot. Off if unpredictable catch-up runs
+# are unwanted (e.g. camera busy).
+Persistent=true
+Unit=evidence-agent.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,75 @@
+# ============================================================
+# MijiaSentryVault - 本地运行/隐私/证据文件永不提交
+# 本仓库为公开仓库：凭据、真实录像、日志与运行产物都不得入库。
+# ============================================================
+
+# ---- 本地工具链与内部状态 ----
+/.tools/
+/.expert-routing/
+/.planning/
+.DS_Store
+Thumbs.db
+
+# ---- 构建产物与第三方归档 ----
+probe/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+probe/*.zip
+probe/homebridge-cloud.ts
+probe/homebridge-packages_xiaomi-client-api_cli_auth-cli.ts
+probe/teadi0220-go2rtc-README.md
+
+# ---- 凭据与登录会话（绝不提交）----
+.env
+**/token.env
+**/session.json
+probe/g1/token.env
+probe/g1/data/
+probe/g1/camwatch-g1.yaml
+probe/g1/camwatch-fetch.yaml
+probe/g1/*.log
+probe/g1/*.har
+probe/g1/*.cookie
+probe/cs2/go2rtc.yaml
+*.har
+*.cookie
+
+# ---- 真实证据 / 运行产物（绝不提交）----
+probe/cs2/clips/
+probe/cs2/repair-run/
+probe/cs2/evidence-agent-selftest/
+probe/cs2/evidence-run/*
+!probe/cs2/evidence-run/README.md
+probe/cs2/incidents/*/evidence-run/
+probe/cs2/incidents/*/clips/
+probe/cs2/incidents/*/index/
+probe/cs2/incidents/*/manifests/
+probe/cs2/incidents/*/logs/
+probe/cs2/incidents/*/snapshots/
+probe/cs2/incidents/*/state/
+probe/cs2/deploy/logs/
+probe/cs2/deploy/state/
+probe/cs2/deploy/evidence-run/
+probe/cs2/deploy/manual/
+probe/cs2/deploy/.selftest/
+probe/cs2/sd-index*.json
+probe/cs2/events*.json
+probe/cs2/*.log
+probe/cs2/*.bin
+probe/cs2/*.mp4
+probe/cs2/live-test.ts
+
+# ---- 媒体与数据库 ----
+*.mp4
+*.mov
+*.mkv
+*.h264
+*.h265
+*.hevc
+*.db
+*.sqlite
+*.sqlite3
+*.log

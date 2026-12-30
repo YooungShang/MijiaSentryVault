@@ -1,0 +1,19 @@
+# G1 probe configuration — log_only (no MTP download, no Telegram)
+# Copy to probe/g1/camwatch-g1.yaml (gitignored) and replace YOUR_DEVICE_DID.
+poll_interval: 45s
+log_only: true
+devices:
+  - did: "YOUR_DEVICE_DID"
+    model: xiaomi.camera.093ac1
+    region: cn
+xiaomi:
+  sid: xiaomiio
+  session_file: ./probe/g1/data/session.json
+clip:
+  out_dir: ./probe/g1/data/clips
+  keep_clips: true
+  ffmpeg: ffmpeg
+telegram:
+  bot_enabled: false
+store:
+  sqlite: ./probe/g1/data/camwatch.db

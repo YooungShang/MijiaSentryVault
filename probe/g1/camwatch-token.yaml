@@ -1,0 +1,21 @@
+# G1 token-login fallback. Values come from environment variables supplied by
+# use-pass-token.ps1; never hardcode userId/passToken here.
+poll_interval: 45s
+log_only: true
+devices:
+  - did: "pending"
+    model: xiaomi.camera.093ac1
+    region: cn
+xiaomi:
+  sid: xiaomiio
+  session_file: ./probe/g1/data/session.json
+  user_id: "${G1_USER_ID}"
+  pass_token: "${G1_PASS_TOKEN}"
+clip:
+  out_dir: ./probe/g1/data/clips
+  keep_clips: true
+  ffmpeg: ffmpeg
+telegram:
+  bot_enabled: false
+store:
+  sqlite: ./probe/g1/data/camwatch.db

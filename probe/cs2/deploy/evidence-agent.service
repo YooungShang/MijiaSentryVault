@@ -1,0 +1,110 @@
+# evidence-agent.service - systemd TEMPLATE for the CS2 evidence one-shot run.
+# STATUS: UNVERIFIED SCAFFOLDING. NOT deployed and NOT tested on Linux. Placeholder
+# paths only. LINUX IS NOT SUPPORTED FOR PRODUCTION YET.
+# Before production, ALL of the following must be resolved and tested (see README.md
+# section 9 and metrics-alert.md):
+#   * Linux binaries for events-export / evidence-agent / sdprobe / clip-validate
+#     have NOT been built (only Windows .exe files exist under probe/bin).
+#   * ffmpeg/ffprobe on Linux: evidence-agent does NOT pass -ffmpeg/-ffprobe to
+#     clip-validate, and clip-validate has NO environment variable for them; its
+#     default tool paths are Windows-only relative paths. An unverified deployment
+#     workaround is to place Linux ffmpeg/ffprobe (or symlinks) at
+#     <WorkingDirectory>/.tools/ffbin/node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe
+#     and .../@ffprobe-installer/win32-x64/ffprobe.exe; the real fix belongs to the
+#     implementation (platform-aware defaults or flag/env passthrough).
+#   * ACL/permissions + hardening directives, exclusive locks and single P2P
+#     consumer, logging/alerting (journald/OnFailure/Prometheus) must be exercised.
+#   * The implementation's own out-dir lock (<out>/.evidence-agent.lock) can be
+#     left stale after a crash; remove it ONLY after confirming no agent runs.
+# See README.md ("Linux systemd 模板（仅未验证脚手架）") for prerequisites, known
+# Linux gaps and rollback steps.
+#
+# This is a one-shot unit (Type=oneshot). There is NO resident daemon, NO queue and
+# NO push/event trigger: the timer only fires on schedule. It does not "catch" a
+# one-time event between polls; events older than the export window (-hours) or
+# overwritten on the SD card before the next poll are missed.
+[Unit]
+Description=Mijia Sentry CS2 evidence run (one-shot, probe grade)
+Documentation=file:///opt/mijia-evidence/README.md
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/mijia-evidence/evidence.env
+# If another unit (e.g. a go2rtc live stream) must never run at the same time,
+# name it here after verifying the real unit name. Only ONE P2P consumer at a time.
+#Conflicts=go2rtc.service
+# Cautious retry budget: at most 2 starts per hour. A failed start is retried once
+# after 5 minutes; each restart re-runs ExecStartPre (events-export) as well.
+StartLimitIntervalSec=1h
+StartLimitBurst=2
+
+[Service]
+Type=oneshot
+User=mijia-evidence
+Group=mijia-evidence
+# Directories and files created by the tools inherit 0600/0700 (no group/other read).
+UMask=0077
+EnvironmentFile=/etc/mijia-evidence/evidence.env
+# IMPORTANT: sdprobe resolves its default session path relative to the working
+# directory ("probe/g1/data/session.json"). With WorkingDirectory below, the Linux
+# layout MUST contain /var/lib/mijia-evidence/probe/g1/data/session.json (0600),
+# and the camwatch config's session_file must point to the same file.
+WorkingDirectory=/var/lib/mijia-evidence
+StateDirectory=mijia-evidence
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/mijia-evidence
+
+# 1) Cloud eventlist -> events.json (atomic write). Reads the QR session through
+#    the camwatch config; never prints tokens. Does NOT refresh/mutate the session.
+ExecStartPre=/opt/mijia-evidence/bin/events-export -config ${EVIDENCE_EXPORT_CONFIG} -out ${EVIDENCE_EVENTS} -hours ${EVIDENCE_HOURS} -limit ${EVIDENCE_EVENT_LIMIT}
+
+# 2) One-shot evidence run. Flag names match `evidence-agent -h` of the 2026-12-29
+#    Windows build; -validate is the PATH to clip-validate, -max-retries is the max
+#    number of fetch ATTEMPTS per clip (>=1), -call-timeout is a Go duration.
+#    Per the implementation's current contract the agent takes an exclusive lock
+#    on the output dir (<out>/.evidence-agent.lock), re-verifies existing evidence
+#    (hash + validator) before skipping it, archives reports under
+#    <out>/runs/<run_id>/run-report.json, and does NOT touch the SD index or dial
+#    sdprobe when events.json is empty (empty run: events_total=0, exit 0).
+#    Direct execution does NOT produce the wrapper state files that emit-metrics.ps1
+#    reads (last-run/last-success/last-failure/last-no-events).
+ExecStart=/opt/mijia-evidence/bin/evidence-agent -events ${EVIDENCE_EVENTS} -out ${EVIDENCE_OUT} -sdprobe /opt/mijia-evidence/bin/sdprobe -validate /opt/mijia-evidence/bin/clip-validate -max-retries ${EVIDENCE_MAX_RETRIES} -channel ${EVIDENCE_CHANNEL} -call-timeout ${EVIDENCE_CALL_TIMEOUT}
+
+# Whole-unit budget. Worst case with defaults: 1 index call + N events x max-retries
+# x (fetch + validate) calls, each bounded by -call-timeout. Align this value with
+# the actual event count / retry / timeout settings before enabling.
+TimeoutStartSec=7200
+
+# Cautious restart policy for a one-shot: retry a failed run once (see StartLimit*),
+# constrained by StartLimitIntervalSec/StartLimitBurst above. Restart re-runs the
+# complete unit (including events-export) and may repeat failed clip attempts.
+# If duplicate attempts or camera load are a concern, set Restart=no and rely on
+# the next timer tick / human follow-up instead.
+Restart=on-failure
+RestartSec=300
+
+# --- hardening (NOT validated against the real binaries on Linux yet) --------
+# If the unit fails to start or the tools fail to dial/decode, inspect
+# `journalctl -u evidence-agent` and relax the specific directive, then retest.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+
+[Install]
+# Intentionally empty: this unit is started by evidence-agent.timer, not enabled
+# directly. Do not `systemctl enable evidence-agent.service`.

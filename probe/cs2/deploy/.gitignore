@@ -1,0 +1,13 @@
+# Runtime output of probe/cs2/deploy (never commit evidence or state)
+logs/
+state/
+evidence-run/
+.selftest/
+
+# Defence in depth if someone copies credentials/config here by mistake
+session.json
+*.env
+!evidence.env.example
+token*
+*.cookie
+*.har

@@ -1,0 +1,15 @@
+# Example for probe/cs2/go2rtc.yaml (the real file is gitignored).
+# Fill in your own account values locally; never commit credentials.
+log:
+  level: debug
+api:
+  listen: "127.0.0.1:1984"
+rtsp:
+  listen: "127.0.0.1:8554"
+webrtc:
+  listen: "127.0.0.1:8555"
+xiaomi:
+  "<XIAOMI_USER_ID>": "V1:<PASS_TOKEN>"
+streams:
+  cam_live_sd: "xiaomi://<XIAOMI_USER_ID>:cn@127.0.0.1?did=<DEVICE_DID>&model=xiaomi.camera.093ac1&subtype=sd&relay=42.157.163.87,110.43.39.78,110.43.68.124"
+  cam_live_hd: "xiaomi://<XIAOMI_USER_ID>:cn@127.0.0.1?did=<DEVICE_DID>&model=xiaomi.camera.093ac1&subtype=hd&relay=42.157.163.87,110.43.39.78,110.43.68.124"
